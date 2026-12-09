@@ -250,6 +250,205 @@
   color: #4b5563;
 }
 
+/* ---------- Alternate sign-in options ---------- */
+.divider span {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.sso-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.6rem 1rem;
+  border: 1px solid #e4dcfb;
+  border-radius: 10px;
+  background: #ffffff;
+  font: inherit;
+  text-align: left;
+  color: #1e1b4b;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sso-card:hover {
+  background: #faf8ff;
+  border-color: #c4b5fd;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(76, 29, 149, 0.08);
+}
+
+.sso-card.compact {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  gap: 0.6rem;
+}
+
+.sso-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sso-icon svg,
+.other-tile svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #7c3aed;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.other-tile svg {
+  width: 18px;
+  height: 18px;
+}
+
+.other-tile svg.filled {
+  fill: #7c3aed;
+  stroke: none;
+}
+
+.brand-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.sso-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.sso-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e1b4b;
+}
+
+.sso-card.compact .sso-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sso-card.compact .sso-title {
+  flex: 1;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sso-sub {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.sso-arrow {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-left: auto;
+  fill: none;
+  stroke: #6b7280;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.social-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.social-row .sso-card:not(.compact) {
+  padding: 0.55rem 0.75rem;
+  gap: 0.6rem;
+}
+
+.social-row .sso-card:not(.compact) .sso-title {
+  font-size: 0.88rem;
+}
+
+.social-row .sso-sub {
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.other-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #1e1b4b;
+  cursor: pointer;
+}
+
+.other-toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(180deg);
+  transition: transform 0.2s ease;
+}
+
+.other-toggle svg.open {
+  transform: rotate(0deg);
+}
+
+.other-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.other-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 46px;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid #e4dcfb;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.74rem;
+  color: #1e1b4b;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.other-tile:hover {
+  background: #faf8ff;
+  border-color: #c4b5fd;
+}
+
+@media (max-width: 480px) {
+  .social-row,
+  .other-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Animations ---------- */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(16px); }

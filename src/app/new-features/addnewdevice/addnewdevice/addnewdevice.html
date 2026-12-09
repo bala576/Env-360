@@ -1,0 +1,1489 @@
+<ng-template #icon let-name let-size="size">
+  <svg [attr.width]="size || 18" [attr.height]="size || 18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path *ngFor="let d of icons[name]" [attr.d]="d" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</ng-template>
+
+<ng-template #info let-hint>
+  <span class="hint" [attr.title]="hint" [attr.aria-label]="hint" tabindex="0">
+    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'info', size: 15 }"></ng-container>
+  </span>
+</ng-template>
+
+<div class="add-page">
+
+  <!-- Header -->
+  <app-breadcrumb [items]="breadcrumb"></app-breadcrumb>
+
+  <header class="page-header">
+    <div class="titles">
+      <h1>Add Device</h1>
+      <p>Register a new device or sensor to your Environment360 deployment.</p>
+    </div>
+  </header>
+
+  <section class="card wizard">
+
+    <!-- Stepper -->
+    <nav class="steps" aria-label="add device steps" [style.--active]="step - 1">
+      <span class="step-highlight" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="step"
+        *ngFor="let s of steps; let i = index"
+        [style.--i]="i"
+        [class.current]="s.id === step"
+        [class.done]="isDone(s.id)"
+        [disabled]="s.id > reached"
+        (click)="goToStep(s.id)"
+        [attr.aria-current]="s.id === step ? 'step' : null"
+      >
+        <span class="step-dot">
+          <span class="step-num">{{ s.id }}</span>
+          <span class="step-check"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check', size: 16 }"></ng-container></span>
+        </span>
+        <span class="step-text">
+          <strong>{{ s.title }}</strong>
+          <small>{{ s.subtitle }}</small>
+        </span>
+      </button>
+    </nav>
+
+    <!-- Body -->
+    <div class="body" [attr.data-dir]="direction" [ngSwitch]="step">
+
+      <!-- Step 1: Basic information -->
+      <div class="step-body grid-side" *ngSwitchCase="1">
+        <div class="col">
+          <section class="sec" style="--i: 0">
+            <div class="sec-head">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 22 }"></ng-container></span>
+              <div><h2>Basic Information</h2><p>Enter the main details of the device or sensor.</p></div>
+            </div>
+            <div class="form-grid">
+              <label class="field" [class.error]="invalid(basic.name)">
+                <span class="lbl">Device Name <em>*</em></span>
+                <input type="text" [(ngModel)]="basic.name" placeholder="e.g. TEMP-RT-002" maxlength="60" />
+              </label>
+              <div class="field" [class.error]="invalid(basic.type)">
+                <span class="lbl">Device Type <em>*</em></span>
+                <div class="dd-icon">
+                  <span class="lead"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'thermo', size: 16 }"></ng-container></span>
+                  <app-dropdown class="dd-full" [options]="deviceTypes" [(ngModel)]="basic.type" placeholder="Select type"></app-dropdown>
+                </div>
+              </div>
+              <label class="field" [class.error]="invalid(basic.serial)">
+                <span class="lbl">Device ID / Serial Number <em>*</em></span>
+                <input type="text" [(ngModel)]="basic.serial" placeholder="e.g. SN-4589210002" />
+              </label>
+              <div class="field" [class.error]="invalid(basic.category)">
+                <span class="lbl">Category <em>*</em></span>
+                <app-dropdown class="dd-full" [options]="categories" [(ngModel)]="basic.category" placeholder="Select category"></app-dropdown>
+              </div>
+              <div class="field">
+                <span class="lbl">Manufacturer</span>
+                <app-dropdown class="dd-full" [options]="manufacturers" [(ngModel)]="basic.manufacturer" placeholder="Select manufacturer"></app-dropdown>
+              </div>
+              <div class="field">
+                <span class="lbl">Model</span>
+                <app-dropdown class="dd-full" [options]="models" [(ngModel)]="basic.model" placeholder="Select model"></app-dropdown>
+              </div>
+              <label class="field">
+                <span class="lbl">Firmware Version</span>
+                <input type="text" [(ngModel)]="basic.firmware" placeholder="e.g. v1.0.0" />
+              </label>
+              <label class="field span-rows">
+                <span class="lbl">Description <small>(Optional)</small></span>
+                <span class="textarea-wrap">
+                  <textarea rows="3" [(ngModel)]="basic.description" [maxlength]="descriptionMax" placeholder="Short description of the device"></textarea>
+                  <span class="counter">{{ basic.description.length }}/{{ descriptionMax }}</span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="sec" style="--i: 1">
+            <div class="sec-head">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'gear', size: 22 }"></ng-container></span>
+              <div><h2>Status &amp; Ownership</h2><p>Set the initial status and ownership details.</p></div>
+            </div>
+            <div class="form-grid">
+              <div class="field" [class.error]="invalid(basic.status)">
+                <span class="lbl">Initial Status <em>*</em></span>
+                <div class="dd-icon">
+                  <span class="lead"><i class="status-dot" [attr.data-status]="statusTone"></i></span>
+                  <app-dropdown class="dd-full" [options]="statusOptions" [(ngModel)]="basic.status"></app-dropdown>
+                </div>
+              </div>
+              <div class="field">
+                <span class="lbl">Ownership</span>
+                <app-dropdown class="dd-full" [options]="ownership" [(ngModel)]="basic.ownership"></app-dropdown>
+              </div>
+              <label class="field">
+                <span class="lbl">Installation Date</span>
+                <input type="date" [(ngModel)]="basic.installDate" />
+              </label>
+              <label class="field">
+                <span class="lbl">Warranty Expiry <small>(Optional)</small></span>
+                <input type="date" [(ngModel)]="basic.warrantyExpiry" [min]="basic.installDate" />
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <aside class="col">
+          <section class="sec" style="--i: 1">
+            <div class="sec-head">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'eye', size: 22 }"></ng-container></span>
+              <div><h2>Device Preview</h2><p>Preview of the selected device.</p></div>
+            </div>
+            <div class="device-visual" [attr.data-type]="basic.type">
+              <svg viewBox="0 0 160 160" width="150" height="150" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dv-body" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffffff"/>
+                    <stop offset="1" stop-color="#e6e2f5"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="80" cy="146" rx="46" ry="6" fill="#d9d4ee"/>
+                <rect x="36" y="16" width="88" height="124" rx="22" fill="url(#dv-body)" stroke="#d6d0ec"/>
+                <rect x="58" y="134" width="44" height="10" rx="4" fill="#2f2a44"/>
+                <circle cx="80" cy="48" r="18" fill="#f3f1fb" stroke="#cfc8ea"/>
+                <circle cx="80" cy="48" r="5" fill="#7c6bd6"/>
+                <rect x="76" y="70" width="8" height="40" rx="4" fill="#d9d4ee"/>
+                <rect x="77.5" y="84" width="5" height="26" rx="2.5" fill="#6d28d9"/>
+                <circle cx="80" cy="114" r="7" fill="#6d28d9"/>
+              </svg>
+            </div>
+            <dl class="spec-list">
+              <dt>Type</dt><dd>{{ basic.type || '-' }}</dd>
+              <dt>Model</dt><dd>{{ basic.model || '-' }}</dd>
+              <dt>Manufacturer</dt><dd>{{ basic.manufacturer || '-' }}</dd>
+              <dt>Category</dt><dd>{{ basic.category || '-' }}</dd>
+              <dt>Connectivity</dt><dd>{{ connection.type }}</dd>
+              <dt>Typical Use Cases</dt>
+              <dd class="chips">
+                <span class="chip" *ngFor="let u of useCases" [attr.data-tone]="u.tone">{{ u.label }}</span>
+              </dd>
+            </dl>
+          </section>
+
+          <section class="sec tips-card" style="--i: 2">
+            <div class="sec-head">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'bulb', size: 22 }"></ng-container></span>
+              <div><h2>Quick Tips</h2></div>
+            </div>
+            <ul class="tips">
+              <li *ngFor="let t of tips; let i = index" [style.--j]="i">{{ t }}</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      <!-- Step 2: Location & assignment -->
+      <div class="step-body" *ngSwitchCase="2">
+        <section class="sec flat" style="--i: 0">
+          <div class="sec-head">
+            <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin', size: 22 }"></ng-container></span>
+            <div><h2>Location &amp; Assignment</h2><p>Select the site, space and map location for this device.</p></div>
+          </div>
+        </section>
+
+        <div class="grid-location">
+          <section class="sec" style="--i: 1">
+            <div class="form-stack">
+              <div class="field" [class.error]="invalid(location.site)">
+                <span class="lbl">Site <em>*</em></span>
+                <div class="dd-icon">
+                  <span class="lead"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'building', size: 16 }"></ng-container></span>
+                  <app-dropdown class="dd-full" [options]="sites" [(ngModel)]="location.site" placeholder="Select site"></app-dropdown>
+                </div>
+              </div>
+              <div class="field">
+                <span class="lbl">Building <small>(Optional)</small></span>
+                <app-dropdown class="dd-full" [options]="buildings" [(ngModel)]="location.building" placeholder="Select building"></app-dropdown>
+              </div>
+              <div class="field">
+                <span class="lbl">Floor <small>(Optional)</small></span>
+                <app-dropdown class="dd-full" [options]="floors" [(ngModel)]="location.floor" placeholder="Select floor"></app-dropdown>
+              </div>
+              <div class="field" [class.error]="invalid(location.space)">
+                <span class="lbl">Space / Area <em>*</em></span>
+                <div class="dd-icon">
+                  <span class="lead"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'space', size: 16 }"></ng-container></span>
+                  <app-dropdown class="dd-full" [options]="spaces" [(ngModel)]="location.space" (ngModelChange)="onSpaceChange($event)" placeholder="Select space"></app-dropdown>
+                </div>
+              </div>
+
+              <div class="field">
+                <span class="lbl">Exact Location <em>*</em></span>
+                <div class="radio-row">
+                  <label class="radio"><input type="radio" name="locMode" value="map" [(ngModel)]="location.mode" /> Select on Map</label>
+                  <label class="radio"><input type="radio" name="locMode" value="manual" [(ngModel)]="location.mode" /> Enter Coordinates Manually</label>
+                </div>
+              </div>
+              <p class="note" *ngIf="location.mode === 'map'; else coords">
+                <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'info', size: 16 }"></ng-container>
+                Click on the map to place the device location. You can also pick a space to snap the marker to it.
+              </p>
+              <ng-template #coords>
+                <div class="form-grid tight reveal">
+                  <label class="field" [class.error]="invalid(location.lat)">
+                    <span class="lbl">Latitude <em>*</em></span>
+                    <input type="number" step="0.0001" [(ngModel)]="location.lat" />
+                  </label>
+                  <label class="field" [class.error]="invalid(location.lng)">
+                    <span class="lbl">Longitude <em>*</em></span>
+                    <input type="number" step="0.0001" [(ngModel)]="location.lng" />
+                  </label>
+                </div>
+              </ng-template>
+
+              <div class="form-grid tight">
+                <div class="field">
+                  <span class="lbl">Mounting Type <small>(Optional)</small></span>
+                  <app-dropdown class="dd-full" [options]="mounting" [(ngModel)]="location.mounting"></app-dropdown>
+                </div>
+                <label class="field">
+                  <span class="lbl">Installation Height (m) <small>(Optional)</small></span>
+                  <input type="number" min="0" max="50" step="0.1" [(ngModel)]="location.height" />
+                </label>
+              </div>
+              <div class="field">
+                <span class="lbl">Orientation <small>(Optional)</small></span>
+                <app-dropdown class="dd-full" [options]="orientation" [(ngModel)]="location.orientation"></app-dropdown>
+              </div>
+              <div class="form-grid tight">
+                <div class="field" [class.error]="invalid(location.team)">
+                  <span class="lbl">Assigned To <em>*</em></span>
+                  <div class="dd-icon">
+                    <span class="lead"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'users', size: 16 }"></ng-container></span>
+                    <app-dropdown class="dd-full" [options]="teams" [(ngModel)]="location.team" placeholder="Select team"></app-dropdown>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="lbl">Asset <small>(Optional)</small></span>
+                  <div class="combo">
+                    <label class="search-input">
+                      <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'search', size: 15 }"></ng-container>
+                      <input type="text" placeholder="Search and select asset" [(ngModel)]="assetQuery" (focus)="assetOpen = true" (blur)="onAssetBlur()" (ngModelChange)="location.asset = ''; assetOpen = true" />
+                    </label>
+                    <ul class="combo-menu" *ngIf="assetOpen && filteredAssets.length">
+                      <li *ngFor="let a of filteredAssets" (mousedown)="pickAsset(a)" [class.selected]="a === location.asset">{{ a }}</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="col">
+            <section class="sec" style="--i: 2">
+              <div class="sec-head wrap">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin', size: 22 }"></ng-container></span>
+                <div><h2>Map Location</h2><p>Select the exact location on the floor plan or map.</p></div>
+                <div class="segmented" role="tablist" aria-label="map view">
+                  <button type="button" role="tab" [class.active]="mapView === 'floor'" [attr.aria-selected]="mapView === 'floor'" (click)="mapView = 'floor'">Floor Plan</button>
+                  <button type="button" role="tab" [class.active]="mapView === 'satellite'" [attr.aria-selected]="mapView === 'satellite'" (click)="mapView = 'satellite'">Satellite</button>
+                  <button type="button" role="tab" [class.active]="mapView === 'hybrid'" [attr.aria-selected]="mapView === 'hybrid'" (click)="mapView = 'hybrid'">Hybrid</button>
+                </div>
+              </div>
+
+              <div class="map-tools">
+                <app-dropdown class="plan-dd" [options]="floors" [(ngModel)]="location.floor"></app-dropdown>
+                <button type="button" class="outline-btn" (click)="planInput.click()">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'upload', size: 15 }"></ng-container>
+                  Upload Floor Plan
+                </button>
+                <input #planInput type="file" accept=".png,.jpg,.jpeg,.pdf,.dwg" hidden (change)="onPlanUpload(planInput)" />
+              </div>
+
+              <div class="plan" [attr.data-view]="mapView">
+                <div class="levels" role="group" aria-label="floor level">
+                  <button type="button" *ngFor="let lv of planLevels" [class.active]="location.floor === lv" (click)="selectLevel(lv)">{{ lv }}</button>
+                </div>
+                <div class="zoom">
+                  <button type="button" (click)="zoom(0.2)" aria-label="zoom in"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 16 }"></ng-container></button>
+                  <button type="button" (click)="zoom(-0.2)" aria-label="zoom out"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'minus', size: 16 }"></ng-container></button>
+                  <button type="button" (click)="resetZoom()" aria-label="reset zoom"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'expand', size: 15 }"></ng-container></button>
+                </div>
+                <div class="plan-viewport">
+                  <svg class="plan-svg" viewBox="0 0 460 320" [style.scale]="planZoom" [class.pickable]="location.mode === 'map'" (click)="onPlanClick($event)" role="img" aria-label="floor plan">
+                    <defs>
+                      <pattern id="plan-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+                        <path d="M12 0H0V12" fill="none" class="grid-line"/>
+                      </pattern>
+                    </defs>
+                    <rect class="plan-bg" x="0" y="0" width="460" height="320"/>
+                    <rect x="0" y="0" width="460" height="320" fill="url(#plan-grid)"/>
+                    <g *ngFor="let r of rooms" class="room" [class.selected]="r.id === location.space">
+                      <rect [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.w" [attr.height]="r.h"/>
+                      <text [attr.x]="r.x + r.w / 2" [attr.y]="r.y + r.h / 2 + (r.id === 'server' ? 26 : 4)" text-anchor="middle">{{ r.id === 'server' ? 'Server Room 1' : r.label }}</text>
+                    </g>
+                    <g class="furniture">
+                      <rect *ngFor="let d of [0, 1, 2, 3]" [attr.x]="34 + (d % 2) * 54" [attr.y]="172 + (d > 1 ? 70 : 0)" width="40" height="28" rx="3"/>
+                      <rect x="70" y="40" width="90" height="40" rx="6"/>
+                    </g>
+                    <g class="marker" *ngIf="marker" [style.transform]="'translate(' + marker.x + 'px,' + marker.y + 'px)'">
+                      <circle class="pulse" r="14"/>
+                      <path d="M0 0c-7-9-11-14-11-19a11 11 0 0122 0c0 5-4 10-11 19z"/>
+                      <circle cy="-21" r="4" fill="#ffffff"/>
+                    </g>
+                  </svg>
+                </div>
+                <div class="scale-bar"><span>0</span><span>5</span><span>10 m</span></div>
+              </div>
+            </section>
+
+            <section class="sec loc-preview" style="--i: 3">
+              <div class="loc-head">
+                <h3>Selected Location Preview</h3>
+                <button type="button" class="outline-btn sm" (click)="location.mode = 'map'; showToast('Click on the map to move the device')">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin', size: 14 }"></ng-container>
+                  Change Location
+                </button>
+              </div>
+              <div class="loc-body">
+                <svg class="loc-thumb" viewBox="0 0 96 72" aria-hidden="true">
+                  <rect width="96" height="72" fill="#3a3f52"/>
+                  <path d="M0 72L34 30h28l34 42z" fill="#8b90a3"/>
+                  <path d="M34 30h28v-18H34z" fill="#d8dbe6"/>
+                  <path d="M0 0l34 12v18L0 72z" fill="#5d6378"/>
+                  <path d="M96 0L62 12v18l34 42z" fill="#5d6378"/>
+                  <rect x="44" y="4" width="8" height="3" fill="#f5f7ff"/>
+                </svg>
+                <div class="loc-text">
+                  <span>{{ locationPath }}</span>
+                  <span><b>Coordinates:</b> {{ location.lat }}, {{ location.lng }}</span>
+                  <span><b>Floor Plan:</b> {{ planFile }}</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Connectivity -->
+      <div class="step-body" *ngSwitchCase="3">
+        <section class="sec flat" style="--i: 0">
+          <div class="sec-head">
+            <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'share', size: 22 }"></ng-container></span>
+            <div><h2>Connectivity</h2><p>Configure how this device connects to the network and how data is ingested.</p></div>
+          </div>
+        </section>
+
+        <div class="grid-half">
+          <div class="col">
+            <section class="sec" style="--i: 1">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'chip', size: 20 }"></ng-container></span>
+                <div><h3>Connection Type</h3><p>Select the primary connectivity method.</p></div>
+              </div>
+              <div class="conn-grid" role="radiogroup" aria-label="connection type">
+                <button
+                  type="button"
+                  class="conn-tile"
+                  *ngFor="let c of connectionTypes; let i = index"
+                  [style.--j]="i"
+                  role="radio"
+                  [attr.aria-checked]="connection.type === c.value"
+                  [class.active]="connection.type === c.value"
+                  (click)="selectConnection(c.value)"
+                >
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: c.icon, size: 22 }"></ng-container>
+                  <span>{{ c.label }}</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 2">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'database', size: 20 }"></ng-container></span>
+                <div><h3>Data Protocol</h3><p>Select the communication protocol used by this device.</p></div>
+              </div>
+              <div class="form-grid tight proto-grid">
+                <div class="field" [class.error]="invalid(connection.protocol)">
+                  <span class="lbl">Protocol <em>*</em></span>
+                  <app-dropdown class="dd-full" [options]="protocols" [(ngModel)]="connection.protocol"></app-dropdown>
+                </div>
+                <div class="field">
+                  <span class="lbl">Transport</span>
+                  <app-dropdown class="dd-full" [options]="transports" [(ngModel)]="connection.transport"></app-dropdown>
+                </div>
+                <label class="field" [class.error]="invalid(connection.broker)">
+                  <span class="lbl">Broker Address <em>*</em></span>
+                  <input #brokerInput type="text" [(ngModel)]="connection.broker" (ngModelChange)="testState = 'idle'" />
+                </label>
+                <label class="field" [class.error]="invalid(connection.port)">
+                  <span class="lbl">Port <em>*</em></span>
+                  <input type="number" min="1" max="65535" [(ngModel)]="connection.port" (ngModelChange)="testState = 'idle'" />
+                </label>
+                <label class="field">
+                  <span class="lbl">Client ID</span>
+                  <input type="text" [(ngModel)]="connection.clientId" />
+                </label>
+                <div class="field">
+                  <span class="lbl">QoS</span>
+                  <app-dropdown class="dd-full" [options]="qos" [(ngModel)]="connection.qos"></app-dropdown>
+                </div>
+                <label class="field">
+                  <span class="lbl">Username <small>(Optional)</small></span>
+                  <input type="text" [(ngModel)]="connection.username" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span class="lbl">Password <small>(Optional)</small></span>
+                  <span class="pw-wrap">
+                    <input [type]="showPassword ? 'text' : 'password'" [(ngModel)]="connection.password" autocomplete="new-password" />
+                    <button type="button" class="pw-toggle" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'hide password' : 'show password'">
+                      <ng-container *ngTemplateOutlet="icon; context: { $implicit: showPassword ? 'eyeOff' : 'eye', size: 17 }"></ng-container>
+                    </button>
+                  </span>
+                </label>
+              </div>
+              <div class="test-row">
+                <button type="button" class="outline-btn" (click)="testConnection()" [disabled]="testState === 'testing'">
+                  <span class="spinner" *ngIf="testState === 'testing'; else wifiIcon"></span>
+                  <ng-template #wifiIcon><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'wifiTest', size: 16 }"></ng-container></ng-template>
+                  {{ testState === 'testing' ? 'Testing…' : 'Test Connection' }}
+                </button>
+                <div class="test-result ok" *ngIf="testState === 'ok'" role="status">
+                  <span class="round-check"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check', size: 13 }"></ng-container></span>
+                  <div><strong>Connection successful</strong><small>Last tested: {{ testedAt | date: 'd MMM y HH:mm' }}</small></div>
+                </div>
+                <div class="test-result fail" *ngIf="testState === 'fail'" role="status">
+                  <span class="round-check"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 13 }"></ng-container></span>
+                  <div><strong>Connection failed</strong><small>Check the broker address and port.</small></div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="sec" style="--i: 2">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'gear', size: 20 }"></ng-container></span>
+                <div><h3>Network Configuration</h3><p>Configure network settings for {{ connection.type }} connection.</p></div>
+              </div>
+              <ng-container *ngIf="usesIp; else noIp">
+                <div class="radio-row">
+                  <label class="radio"><input type="radio" name="ipMode" value="dhcp" [(ngModel)]="connection.ipMode" /> DHCP (Automatic)</label>
+                  <label class="radio"><input type="radio" name="ipMode" value="static" [(ngModel)]="connection.ipMode" /> Static IP (Manual)</label>
+                </div>
+                <div class="form-grid tight">
+                  <label class="field" [class.error]="connection.ipMode === 'static' && invalid(connection.ip)">
+                    <span class="lbl">IP Address</span>
+                    <input type="text" [(ngModel)]="connection.ip" [disabled]="connection.ipMode === 'dhcp'" />
+                  </label>
+                  <label class="field" [class.error]="connection.ipMode === 'static' && invalid(connection.subnet)">
+                    <span class="lbl">Subnet Mask</span>
+                    <input type="text" [(ngModel)]="connection.subnet" [disabled]="connection.ipMode === 'dhcp'" />
+                  </label>
+                  <label class="field" [class.error]="connection.ipMode === 'static' && invalid(connection.gateway)">
+                    <span class="lbl">Gateway</span>
+                    <input type="text" [(ngModel)]="connection.gateway" [disabled]="connection.ipMode === 'dhcp'" />
+                  </label>
+                  <label class="field">
+                    <span class="lbl">DNS Server</span>
+                    <input type="text" [(ngModel)]="connection.dns" [disabled]="connection.ipMode === 'dhcp'" />
+                  </label>
+                </div>
+              </ng-container>
+              <ng-template #noIp>
+                <p class="note reveal">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'info', size: 16 }"></ng-container>
+                  {{ connection.type }} devices join through a gateway, so no IP settings are needed here.
+                </p>
+              </ng-template>
+            </section>
+
+            <section class="sec" style="--i: 3">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'gear', size: 20 }"></ng-container></span>
+                <div><h3>Advanced Settings</h3><p>Additional connectivity options.</p></div>
+              </div>
+              <ul class="toggle-list">
+                <li *ngFor="let a of advanced">
+                  <label class="switch"><input type="checkbox" [(ngModel)]="a.on" /><span></span></label>
+                  <span class="toggle-label">{{ a.label }}</span>
+                  <span class="keep-alive" *ngIf="a.key === 'keepAlive' && a.on">
+                    <input type="number" min="5" max="3600" [(ngModel)]="connection.keepAlive" aria-label="keep alive seconds" />
+                    seconds
+                  </span>
+                  <ng-container *ngTemplateOutlet="info; context: { $implicit: a.hint }"></ng-container>
+                </li>
+              </ul>
+            </section>
+
+            <section class="sec" style="--i: 4">
+              <div class="sec-head sm wrap">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 20 }"></ng-container></span>
+                <div><h3>Connectivity Summary</h3><p>Review the connectivity configuration.</p></div>
+                <button type="button" class="outline-btn sm" (click)="brokerInput.focus()">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'edit', size: 14 }"></ng-container>
+                  Edit
+                </button>
+              </div>
+              <dl class="spec-list compact">
+                <dt>Connection Type</dt><dd>{{ connectionLabel }}</dd>
+                <dt>Protocol</dt><dd>{{ connection.protocol }} ({{ connection.transport }})</dd>
+                <dt>Broker</dt><dd>{{ connection.broker }}:{{ connection.port }}</dd>
+                <dt>Client ID</dt><dd>{{ connection.clientId || '-' }}</dd>
+                <dt>TLS/SSL</dt><dd>{{ isOn('tls') ? 'Enabled' : 'Disabled' }}</dd>
+                <dt>Keep Alive</dt><dd>{{ isOn('keepAlive') ? connection.keepAlive + ' seconds' : 'Disabled' }}</dd>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Sensor configuration -->
+      <div class="step-body" *ngSwitchCase="4">
+        <div class="grid-sensor">
+          <div class="col">
+            <section class="sec" style="--i: 0">
+              <div class="sec-head">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'gear', size: 22 }"></ng-container></span>
+                <div><h2>Sensor Configuration</h2><p>Configure sensor parameters, measurement settings and data collection.</p></div>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 1">
+              <div class="sec-head sm wrap">
+                <div><h3>Measurement Parameters</h3><p>Select the parameters to monitor and configure their settings.</p></div>
+                <button type="button" class="outline-btn sm" (click)="addParameter()" [disabled]="!canAddParameter">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 14 }"></ng-container>
+                  Add Parameter
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table class="param-table">
+                  <thead>
+                    <tr><th>Parameter</th><th>Unit</th><th>Sampling Interval</th><th>Averaging</th><th class="center">Enable</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let p of parameters; let i = index" [style.--j]="i" [class.off]="!p.enabled">
+                      <td>
+                        <span class="param-name">
+                          <input type="checkbox" class="check" [(ngModel)]="p.enabled" [attr.aria-label]="'select ' + p.label" />
+                          <span class="param-icon" [attr.data-tone]="p.tone"><ng-container *ngTemplateOutlet="icon; context: { $implicit: p.icon, size: 15 }"></ng-container></span>
+                          {{ p.label }}
+                        </span>
+                      </td>
+                      <td>{{ p.unit }}</td>
+                      <td><app-dropdown class="dd-full" [options]="intervals" [(ngModel)]="p.sampling"></app-dropdown></td>
+                      <td><app-dropdown class="dd-full" [options]="intervals" [(ngModel)]="p.averaging"></app-dropdown></td>
+                      <td class="center">
+                        <label class="switch"><input type="checkbox" [(ngModel)]="p.enabled" [attr.aria-label]="'enable ' + p.label" /><span></span></label>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="field-error" *ngIf="!enabledParameters.length">Enable at least one parameter.</p>
+            </section>
+
+            <section class="sec" style="--i: 2">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'gear', size: 20 }"></ng-container></span>
+                <div><h3>Reading Configuration</h3><p>Define how sensor readings are collected, processed and stored.</p></div>
+              </div>
+              <div class="form-grid tight">
+                <div class="field">
+                  <span class="lbl">Sampling Interval <em>*</em></span>
+                  <app-dropdown class="dd-full" [options]="longIntervals" [(ngModel)]="reading.sampling"></app-dropdown>
+                </div>
+                <div class="field">
+                  <span class="lbl">Reporting Interval <em>*</em></span>
+                  <app-dropdown class="dd-full" [options]="longIntervals" [(ngModel)]="reading.reporting"></app-dropdown>
+                </div>
+                <div class="field">
+                  <span class="lbl">Data Format</span>
+                  <app-dropdown class="dd-full" [options]="dataFormats" [(ngModel)]="reading.format"></app-dropdown>
+                </div>
+                <div class="field">
+                  <span class="lbl">Decimals</span>
+                  <app-dropdown class="dd-full" [options]="decimals" [(ngModel)]="reading.decimals"></app-dropdown>
+                </div>
+                <label class="field">
+                  <span class="lbl">Calibration Offset <small>(Optional)</small></span>
+                  <input type="number" step="0.1" [(ngModel)]="reading.offset" />
+                </label>
+                <label class="field">
+                  <span class="lbl">Moving Average Window <small>(Optional)</small></span>
+                  <input type="number" min="1" max="50" [(ngModel)]="reading.window" />
+                  <small class="help">Number of samples for averaging</small>
+                </label>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 3">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'shield', size: 20 }"></ng-container></span>
+                <div><h3>Data Validation</h3><p>Configure data validation rules and acceptable ranges.</p></div>
+              </div>
+              <div class="form-grid tight">
+                <label class="field">
+                  <span class="lbl">Minimum Value <small>(Optional)</small></span>
+                  <span class="unit-input"><input type="number" [(ngModel)]="reading.min" /><i>°C</i></span>
+                </label>
+                <label class="field" [class.error]="reading.min !== null && reading.max !== null && reading.max <= reading.min">
+                  <span class="lbl">Maximum Value <small>(Optional)</small></span>
+                  <span class="unit-input"><input type="number" [(ngModel)]="reading.max" /><i>°C</i></span>
+                </label>
+                <div class="field">
+                  <span class="lbl">Out of Range Action</span>
+                  <app-dropdown class="dd-full" [options]="outOfRange" [(ngModel)]="reading.outOfRange"></app-dropdown>
+                </div>
+                <div class="field">
+                  <span class="lbl">Invalid Data Handling</span>
+                  <app-dropdown class="dd-full" [options]="invalidHandling" [(ngModel)]="reading.invalid"></app-dropdown>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="sec" style="--i: 1">
+              <div class="sec-head">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'eye', size: 22 }"></ng-container></span>
+                <div><h2>Live Reading Preview</h2><p>Real-time sensor data preview.</p></div>
+              </div>
+              <div class="preview-tools">
+                <span class="tool-label">View</span>
+                <app-dropdown class="range-dd" [options]="previewRanges" [(ngModel)]="previewRange"></app-dropdown>
+              </div>
+
+              <div class="readings">
+                <div class="readings-head">
+                  <div>
+                    <h3>Current Readings</h3>
+                    <small><i class="live-dot"></i> Last updated: {{ readingsAt | date: 'd MMM y HH:mm:ss' }}</small>
+                  </div>
+                  <button type="button" class="icon-btn" [class.spinning]="refreshing" (click)="refreshReadings()" aria-label="refresh readings">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'refresh', size: 17 }"></ng-container>
+                  </button>
+                </div>
+                <div class="reading-tiles">
+                  <div class="reading" *ngFor="let p of enabledParameters | slice: 0 : 3; let i = index" [style.--j]="i" [attr.data-tone]="p.tone">
+                    <span class="reading-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: p.icon, size: 22 }"></ng-container></span>
+                    <span class="reading-label">{{ p.label }}</span>
+                    <strong>{{ p.value }} <small>{{ p.unit === '%RH' ? '%' : p.unit }}</small></strong>
+                    <span class="delta" [class.up]="p.trend === 'up'">{{ p.trend === 'up' ? '↑' : '↓' }} {{ p.delta }}</span>
+                  </div>
+                  <p class="muted" *ngIf="!enabledParameters.length">No parameters enabled.</p>
+                </div>
+
+                <div class="chart-card">
+                  <div class="chart-head">
+                    <strong>Temperature (°C)</strong>
+                    <app-dropdown class="range-dd sm" [options]="previewRanges" [(ngModel)]="chartRange"></app-dropdown>
+                  </div>
+                  <div class="chart-box">
+                    <svg class="chart" [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" (mousemove)="onChartMove($event)" (mouseleave)="hoverIndex = 14" role="img" aria-label="temperature over the last 24 hours">
+                      <defs>
+                        <linearGradient id="temp-fill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#6d28d9" stop-opacity="0.28"/>
+                          <stop offset="1" stop-color="#6d28d9" stop-opacity="0.02"/>
+                        </linearGradient>
+                      </defs>
+                      <g class="axis">
+                        <g *ngFor="let t of chart.yTicks">
+                          <line [attr.x1]="chart.left" [attr.x2]="chart.right" [attr.y1]="t.y" [attr.y2]="t.y"/>
+                          <text [attr.x]="chart.left - 6" [attr.y]="t.y + 3" text-anchor="end">{{ t.v }}</text>
+                        </g>
+                        <text *ngFor="let t of chart.xTicks" [attr.x]="t.x" [attr.y]="chart.h - 6" text-anchor="middle">{{ t.label }}</text>
+                      </g>
+                      <path class="area" [attr.d]="chart.area" fill="url(#temp-fill)"/>
+                      <path class="line" [attr.d]="chart.line"/>
+                      <g *ngIf="chart.hover as hv">
+                        <line class="guide" [attr.x1]="hv.x" [attr.x2]="hv.x" [attr.y1]="hv.y" [attr.y2]="chart.base"/>
+                        <circle class="dot" [attr.cx]="hv.x" [attr.cy]="hv.y" r="4.5"/>
+                      </g>
+                    </svg>
+                    <div class="chart-tip" *ngIf="chart.hover as hv" [style.left.%]="(hv.x / chart.w) * 100" [style.top.%]="(hv.y / chart.h) * 100">
+                      <strong>{{ hv.v }} °C</strong>
+                      <span>{{ readingsAt | date: 'd MMM' }} {{ hv.h < 10 ? '0' + hv.h : hv.h }}:00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 2">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'bars', size: 20 }"></ng-container></span>
+                <div><h3>Data Processing</h3><p>Enable additional data processing options.</p></div>
+              </div>
+              <ul class="toggle-list">
+                <li *ngFor="let o of processing">
+                  <label class="switch"><input type="checkbox" [(ngModel)]="o.on" /><span></span></label>
+                  <span class="toggle-label">{{ o.label }}</span>
+                  <ng-container *ngTemplateOutlet="info; context: { $implicit: o.hint }"></ng-container>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5: Tags & metadata -->
+      <div class="step-body" *ngSwitchCase="5">
+        <section class="sec" style="--i: 0">
+          <div class="sec-head">
+            <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'tag', size: 22 }"></ng-container></span>
+            <div><h2>Tags &amp; Metadata</h2><p>Add tags, classification and additional metadata to help organize and search this device.</p></div>
+          </div>
+        </section>
+
+        <div class="grid-meta">
+          <div class="col">
+            <section class="sec" style="--i: 1">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'tag', size: 20 }"></ng-container></span>
+                <div><h3>Tags</h3><p>Add relevant tags to categorize this device. You can select from existing tags or create new ones.</p></div>
+              </div>
+              <div class="tag-search">
+                <div class="combo">
+                  <label class="search-input">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'search', size: 15 }"></ng-container>
+                    <input #tagField type="text" placeholder="Search or type to add tags..." aria-label="search or add tags" [(ngModel)]="tagInput" (focus)="tagMenuOpen = true" (blur)="onTagBlur()" (ngModelChange)="tagMenuOpen = true" (keydown)="onTagKey($event)" />
+                  </label>
+                  <ul class="combo-menu" *ngIf="tagMenuOpen && (tagMatches.length || canCreateTag)">
+                    <li *ngFor="let t of tagMatches" (mousedown)="addTag(t.label)">
+                      <i class="tone-dot" [attr.data-tone]="t.tone"></i>{{ t.label }}
+                    </li>
+                    <li class="create" *ngIf="canCreateTag" (mousedown)="addTag()">
+                      <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 13 }"></ng-container>
+                      Create "{{ tagInput.trim() }}"
+                    </li>
+                  </ul>
+                </div>
+                <button type="button" class="outline-btn" (click)="addNewTag(tagField)">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 14 }"></ng-container>
+                  Add New Tag
+                </button>
+              </div>
+              <div class="tag-list">
+                <span class="tag" *ngFor="let t of tags" [attr.data-tone]="t.tone">
+                  {{ t.label }}
+                  <button type="button" (click)="removeTag(t.label)" [attr.aria-label]="'remove ' + t.label">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 12 }"></ng-container>
+                  </button>
+                </span>
+                <p class="muted" *ngIf="!tags.length">No tags added yet.</p>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 2">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'users', size: 20 }"></ng-container></span>
+                <div><h3>Classification</h3><p>Define how this device should be classified for reporting and filtering.</p></div>
+              </div>
+              <div class="form-grid tight">
+                <div class="field" [class.error]="invalid(meta.assetCategory)">
+                  <span class="lbl">Asset Category</span>
+                  <app-dropdown class="dd-full" [options]="assetCategories" [(ngModel)]="meta.assetCategory"></app-dropdown>
+                </div>
+                <div class="field" [class.error]="invalid(meta.function)">
+                  <span class="lbl">Function</span>
+                  <app-dropdown class="dd-full" [options]="functions" [(ngModel)]="meta.function"></app-dropdown>
+                </div>
+                <div class="field" [class.error]="invalid(meta.department)">
+                  <span class="lbl">Department</span>
+                  <app-dropdown class="dd-full" [options]="departments" [(ngModel)]="meta.department"></app-dropdown>
+                </div>
+                <div class="field">
+                  <span class="lbl">Cost Center <small>(Optional)</small></span>
+                  <app-dropdown class="dd-full" [options]="costCenters" [(ngModel)]="meta.costCenter"></app-dropdown>
+                </div>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 3">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 20 }"></ng-container></span>
+                <div><h3>Custom Metadata</h3><p>Add additional attributes specific to your organization or use case.</p></div>
+              </div>
+              <div class="table-wrap">
+                <table class="meta-table">
+                  <thead>
+                    <tr><th>Field Name</th><th>Value</th><th>Description</th><th class="center">Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let f of customFields; let i = index; trackBy: trackByIndex" [style.--j]="i" [class.editing]="editingField === i">
+                      <ng-container *ngIf="editingField === i; else viewRow">
+                        <td><input type="text" class="cell-input" [(ngModel)]="fieldDraft.field" (keydown)="onFieldKey($event)" placeholder="Field name" aria-label="field name" /></td>
+                        <td><input type="text" class="cell-input" [(ngModel)]="fieldDraft.value" (keydown)="onFieldKey($event)" placeholder="Value" aria-label="field value" /></td>
+                        <td><input type="text" class="cell-input" [(ngModel)]="fieldDraft.description" (keydown)="onFieldKey($event)" placeholder="Description" aria-label="field description" /></td>
+                        <td class="center actions">
+                          <button type="button" class="icon-btn ok" (click)="saveField()" aria-label="save field">
+                            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check', size: 15 }"></ng-container>
+                          </button>
+                          <button type="button" class="icon-btn" (click)="cancelField()" aria-label="cancel edit">
+                            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 15 }"></ng-container>
+                          </button>
+                        </td>
+                      </ng-container>
+                      <ng-template #viewRow>
+                        <td>{{ f.field }}</td>
+                        <td>{{ f.value || '-' }}</td>
+                        <td class="desc">{{ f.description || '-' }}</td>
+                        <td class="center actions">
+                          <button type="button" class="icon-btn edit" (click)="editField(i)" [attr.aria-label]="'edit ' + f.field">
+                            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'edit', size: 15 }"></ng-container>
+                          </button>
+                          <button type="button" class="icon-btn danger" (click)="removeField(i)" [attr.aria-label]="'delete ' + f.field">
+                            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'trash', size: 15 }"></ng-container>
+                          </button>
+                        </td>
+                      </ng-template>
+                    </tr>
+                    <tr *ngIf="!customFields.length"><td colspan="4" class="muted empty">No custom fields yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <button type="button" class="outline-btn sm" (click)="addField()">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 14 }"></ng-container>
+                  Add Custom Field
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="sec" style="--i: 2">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'bulb', size: 20 }"></ng-container></span>
+                <div><h3>Suggested Tags</h3><p>Common tags based on device type and location.</p></div>
+              </div>
+              <div class="suggest">
+                <button type="button" class="suggest-tag" *ngFor="let t of suggestedTags; let i = index" [style.--j]="i" [attr.data-tone]="t.tone" [class.active]="hasTag(t.label)" [attr.aria-pressed]="hasTag(t.label)" (click)="toggleTag(t)">
+                  {{ t.label }}
+                </button>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 3">
+              <div class="sec-head sm">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 20 }"></ng-container></span>
+                <div><h3>Metadata Preview</h3><p>Preview of tags and metadata for this device.</p></div>
+              </div>
+              <dl class="spec-list meta-preview">
+                <dt>Tags</dt>
+                <dd class="chips">
+                  <span class="tag sm" *ngFor="let t of tags" [attr.data-tone]="t.tone">{{ t.label }}</span>
+                  <span *ngIf="!tags.length">-</span>
+                </dd>
+                <dt>Asset Category</dt><dd>{{ meta.assetCategory || '-' }}</dd>
+                <dt>Function</dt><dd>{{ meta.function || '-' }}</dd>
+                <dt>Department</dt><dd>{{ meta.department || '-' }}</dd>
+                <dt>Cost Center</dt><dd>{{ meta.costCenter || '-' }}</dd>
+                <dt class="gap">Custom Fields</dt>
+                <dd class="gap stack">
+                  <span *ngFor="let f of filledFields">{{ f.field }} : {{ f.value || '-' }}</span>
+                  <span *ngIf="!filledFields.length">-</span>
+                </dd>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 6: Alarm & notification -->
+      <div class="step-body" *ngSwitchCase="6">
+        <div class="grid-rules">
+          <div class="col">
+            <section class="sec" style="--i: 0">
+              <div class="sec-head">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'bell', size: 22 }"></ng-container></span>
+                <div><h2>Alarm &amp; Notification</h2><p>Configure thresholds, alarm conditions and notification settings for this device.</p></div>
+              </div>
+            </section>
+
+            <section class="sec" style="--i: 1">
+              <div class="sec-head sm wrap">
+                <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'sliders', size: 20 }"></ng-container></span>
+                <div><h3>Threshold Configuration</h3><p>Set alarm conditions for each sensor parameter.</p></div>
+                <button type="button" class="outline-btn sm" (click)="addRule()" [disabled]="!canAddRule">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 14 }"></ng-container>
+                  Add Parameter Rule
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table class="param-table threshold-table">
+                  <thead>
+                    <tr><th>Parameter</th><th>Condition</th><th>Warning</th><th>Critical</th><th>Hysteresis</th><th>Duration</th><th class="center">Enable</th></tr>
+                  </thead>
+                  <tbody>
+                    <ng-container *ngFor="let t of thresholds; let i = index">
+                      <tr [style.--j]="i" [class.off]="!t.enabled" [class.active]="activeRule === t.key">
+                        <td>
+                          <span class="param-name">
+                            <span class="param-icon" [attr.data-tone]="t.tone"><ng-container *ngTemplateOutlet="icon; context: { $implicit: t.icon, size: 14 }"></ng-container></span>
+                            {{ t.parameter }} ({{ t.unit }})
+                            <button type="button" class="icon-btn danger xs" *ngIf="t.manual" (click)="removeRule(t)" [attr.aria-label]="'remove ' + t.parameter + ' rule'">
+                              <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 12 }"></ng-container>
+                            </button>
+                          </span>
+                        </td>
+                        <td><app-dropdown class="dd-full" [options]="conditions" [(ngModel)]="t.condition"></app-dropdown></td>
+                        <td>
+                          <span class="pair">
+                            <input *ngIf="hasHigh(t)" type="number" class="cell-input" [(ngModel)]="t.warnHigh" [disabled]="!t.enabled" [attr.aria-label]="t.parameter + ' warning high'" title="Warning high" />
+                            <i *ngIf="hasHigh(t) && hasLow(t)">&gt;</i>
+                            <input *ngIf="hasLow(t)" type="number" class="cell-input" [(ngModel)]="t.warnLow" [disabled]="!t.enabled" [attr.aria-label]="t.parameter + ' warning low'" title="Warning low" />
+                          </span>
+                        </td>
+                        <td>
+                          <span class="pair">
+                            <input *ngIf="hasHigh(t)" type="number" class="cell-input crit" [(ngModel)]="t.critHigh" [disabled]="!t.enabled" [attr.aria-label]="t.parameter + ' critical high'" title="Critical high" />
+                            <i *ngIf="hasHigh(t) && hasLow(t)">&gt;</i>
+                            <input *ngIf="hasLow(t)" type="number" class="cell-input crit" [(ngModel)]="t.critLow" [disabled]="!t.enabled" [attr.aria-label]="t.parameter + ' critical low'" title="Critical low" />
+                          </span>
+                        </td>
+                        <td><input type="number" min="0" class="cell-input" [(ngModel)]="t.hysteresis" [disabled]="!t.enabled" [attr.aria-label]="t.parameter + ' hysteresis'" /></td>
+                        <td><app-dropdown class="dd-full" [options]="durations" [(ngModel)]="t.duration"></app-dropdown></td>
+                        <td class="center"><label class="switch"><input type="checkbox" [(ngModel)]="t.enabled" [attr.aria-label]="'enable ' + t.parameter + ' alarm'" /><span></span></label></td>
+                      </tr>
+                      <tr class="issue-row" *ngIf="t.enabled && thresholdIssue(t)">
+                        <td colspan="7">
+                          <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'info', size: 14 }"></ng-container>
+                          {{ t.parameter }}: {{ thresholdIssue(t) }}
+                        </td>
+                      </tr>
+                    </ng-container>
+                    <tr *ngIf="!thresholds.length"><td colspan="7" class="muted empty">No alarm rules. Enable a sensor parameter or add a rule.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <section class="sec" style="--i: 1">
+            <div class="sec-head sm">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'eye', size: 20 }"></ng-container></span>
+              <div><h3>Alarm Rules Preview</h3><p>Visual summary of configured alarms.</p></div>
+            </div>
+            <div class="rule-cards">
+              <button type="button" class="rule-card" *ngFor="let t of thresholds; let i = index" [style.--j]="i" [attr.data-tone]="t.tone" [class.off]="!t.enabled" [class.active]="activeRule === t.key" (click)="focusRule(t.key)">
+                <span class="rule-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: t.icon, size: 22 }"></ng-container></span>
+                <span class="rule-text">
+                  <strong>{{ t.parameter }} ({{ t.unit }})</strong>
+                  <ng-container *ngIf="t.enabled; else ruleOff">
+                    <small>Warning: {{ ruleSummary(t, 'warn') }}</small>
+                    <small><b>Critical:</b> {{ ruleSummary(t, 'crit') }}</small>
+                  </ng-container>
+                  <ng-template #ruleOff><small>Disabled</small></ng-template>
+                </span>
+                <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'chevron', size: 16 }"></ng-container>
+              </button>
+              <p class="muted empty" *ngIf="!thresholds.length">No rules configured.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-notify">
+          <section class="sec" style="--i: 2">
+            <div class="sec-head sm">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'send', size: 20 }"></ng-container></span>
+              <div><h3>Notification Settings</h3><p>Define who should be notified and how.</p></div>
+            </div>
+            <div class="notify-grid">
+              <div class="field">
+                <span class="lbl">Notification Channels</span>
+                <ul class="toggle-list channel-list">
+                  <li *ngFor="let c of channels">
+                    <label class="switch"><input type="checkbox" [(ngModel)]="c.on" [attr.aria-label]="c.label" /><span></span></label>
+                    <span class="toggle-label">{{ c.label }}</span>
+                  </li>
+                </ul>
+                <p class="field-error" *ngIf="!activeChannels.length">Turn on at least one channel.</p>
+              </div>
+              <div class="field">
+                <span class="lbl">Notification Recipients</span>
+                <div class="tag-search">
+                  <div class="combo">
+                    <label class="search-input">
+                      <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'search', size: 15 }"></ng-container>
+                      <input type="text" placeholder="Search users, roles or groups..." aria-label="search recipients" [(ngModel)]="recipientQuery" (focus)="recipientMenuOpen = true" (blur)="onRecipientBlur()" (ngModelChange)="recipientMenuOpen = true" (keydown.enter)="addRecipient()" (keydown.escape)="recipientMenuOpen = false" />
+                    </label>
+                    <ul class="combo-menu" *ngIf="recipientMenuOpen && recipientMatches.length">
+                      <li *ngFor="let r of recipientMatches" (mousedown)="addRecipient(r)">
+                        {{ r.name }} <span class="type-badge" [attr.data-type]="r.type">{{ r.type }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <button type="button" class="outline-btn" (click)="addRecipient()">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 14 }"></ng-container>
+                    Add
+                  </button>
+                </div>
+                <ul class="recipient-list">
+                  <li *ngFor="let r of recipients; let i = index" [style.--j]="i">
+                    <input type="checkbox" class="check" [(ngModel)]="r.selected" [attr.aria-label]="'select ' + r.name" />
+                    <span class="recipient-name">{{ r.name }}</span>
+                    <span class="type-badge" [attr.data-type]="r.type">{{ r.type }}</span>
+                    <span class="recipient-channels">
+                      <button type="button" class="icon-btn xs" [class.on]="r.email" [disabled]="!isChannelOn('email')" (click)="toggleRecipientChannel(r, 'email')" [attr.aria-pressed]="r.email" [attr.aria-label]="'email ' + r.name" title="Email">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'mail', size: 14 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn xs" [class.on]="r.sms" [disabled]="!isChannelOn('sms')" (click)="toggleRecipientChannel(r, 'sms')" [attr.aria-pressed]="r.sms" [attr.aria-label]="'SMS ' + r.name" title="SMS">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'phone', size: 14 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn xs" [class.on]="r.app" [disabled]="!isChannelOn('app')" (click)="toggleRecipientChannel(r, 'app')" [attr.aria-pressed]="r.app" [attr.aria-label]="'mobile app ' + r.name" title="Mobile App">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'bell', size: 14 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn xs danger" (click)="removeRecipient(r)" [attr.aria-label]="'remove ' + r.name">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'trash', size: 14 }"></ng-container>
+                      </button>
+                    </span>
+                  </li>
+                  <li class="muted empty" *ngIf="!recipients.length">No recipients added.</li>
+                </ul>
+                <button type="button" class="link-btn danger-text" *ngIf="selectedRecipients" (click)="removeSelectedRecipients()">Remove selected ({{ selectedRecipients }})</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec" style="--i: 3">
+            <div class="sec-head sm">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'hierarchy', size: 20 }"></ng-container></span>
+              <div><h3>Escalation Policy</h3><p>Define escalation rules for unacknowledged alarms.</p></div>
+            </div>
+            <label class="toggle-row">
+              <span class="switch"><input type="checkbox" [(ngModel)]="escalationOn" /><span></span></span>
+              Enable Escalation
+            </label>
+            <div class="form-grid tight" [class.disabled]="!escalationOn">
+              <ng-container *ngFor="let l of escalationLevels; let i = index">
+                <div class="field">
+                  <span class="lbl">Level {{ i + 1 }} - Notify After</span>
+                  <app-dropdown class="dd-full" [options]="notifyAfter" [(ngModel)]="l.after"></app-dropdown>
+                </div>
+                <div class="field" [class.error]="escalationOn && !l.recipient">
+                  <span class="lbl">Level {{ i + 1 }} Recipients</span>
+                  <app-dropdown class="dd-full" [options]="recipientOptions" [(ngModel)]="l.recipient"></app-dropdown>
+                </div>
+              </ng-container>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-notify">
+          <section class="sec" style="--i: 4">
+            <div class="sec-head sm">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 20 }"></ng-container></span>
+              <div><h3>Notification Template</h3><p>Customize the alarm notification message.</p></div>
+            </div>
+            <div class="template-grid">
+              <div class="col">
+                <label class="field" [class.error]="invalid(template.subject)">
+                  <span class="lbl">Subject <em>*</em></span>
+                  <input #subjectEl type="text" [(ngModel)]="template.subject" (focus)="templateTarget = 'subject'" />
+                </label>
+                <label class="field" [class.error]="invalid(template.message)">
+                  <span class="lbl">Message Template <em>*</em></span>
+                  <textarea #messageEl rows="6" class="mono" [(ngModel)]="template.message" (focus)="templateTarget = 'message'"></textarea>
+                </label>
+              </div>
+              <div class="field">
+                <span class="lbl">Variables</span>
+                <div class="var-box">
+                  <button type="button" class="var-chip" *ngFor="let v of templateVariables" (mousedown)="$event.preventDefault()" (click)="insertVariable(v, subjectEl, messageEl)" [title]="'Insert into ' + templateTarget">{{ v }}</button>
+                </div>
+                <small class="help">Click to insert into the {{ templateTarget }}.</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec" style="--i: 5">
+            <div class="sec-head sm">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'mail', size: 20 }"></ng-container></span>
+              <div><h3>Test Notification</h3><p>Send a test notification to verify the configuration.</p></div>
+            </div>
+            <div class="form-grid tight">
+              <div class="field">
+                <span class="lbl">Send Test For <em>*</em></span>
+                <app-dropdown class="dd-full" [options]="ruleOptions" [(ngModel)]="testNotice.parameter"></app-dropdown>
+              </div>
+              <div class="field">
+                <span class="lbl">Alarm Level <em>*</em></span>
+                <app-dropdown class="dd-full" [options]="alarmLevels" [(ngModel)]="testNotice.level"></app-dropdown>
+              </div>
+              <div class="field">
+                <span class="lbl">Recipient <em>*</em></span>
+                <app-dropdown class="dd-full" [options]="recipientOptions" [(ngModel)]="testNotice.recipient"></app-dropdown>
+              </div>
+              <div class="field end">
+                <button type="button" class="outline-btn" (click)="sendTest()" [disabled]="testSending">
+                  <span class="spinner" *ngIf="testSending"></span>
+                  <ng-container *ngIf="!testSending"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'send', size: 14 }"></ng-container></ng-container>
+                  {{ testSending ? 'Sending...' : 'Send Test Notification' }}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Step 7: Images & documents -->
+      <div class="step-body" *ngSwitchCase="7" (click)="imageMenu = null">
+        <section class="sec" style="--i: 0">
+          <div class="sec-head">
+            <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'image', size: 22 }"></ng-container></span>
+            <div><h2>Images &amp; Documents</h2><p>Upload photos, manuals, datasheets and other relevant documents for this device.</p></div>
+          </div>
+        </section>
+        <p class="file-error" *ngIf="fileError">
+          <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'info', size: 15 }"></ng-container>
+          {{ fileError }}
+          <button type="button" class="icon-btn xs" (click)="fileError = ''" aria-label="dismiss">
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 12 }"></ng-container>
+          </button>
+        </p>
+
+        <div class="grid-images">
+          <section class="sec" style="--i: 1">
+            <div class="sec-head sm wrap">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'image', size: 20 }"></ng-container></span>
+              <div><h3>Device Images</h3><p>Upload photos of the actual device, installation, wiring or any other relevant images.</p></div>
+              <button type="button" class="outline-btn sm" (click)="imageInput.click()">
+                <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 14 }"></ng-container>
+                Upload Images
+              </button>
+            </div>
+            <input #imageInput type="file" [accept]="imageAccept" multiple hidden (change)="onFilesPicked(imageInput, 'image')" />
+            <div class="dropzone" role="button" tabindex="0" [class.over]="dragTarget === 'image'" (click)="imageInput.click()" (keydown.enter)="imageInput.click()" (dragover)="onDragOver($event, 'image')" (dragleave)="dragTarget = null" (drop)="onDrop($event, 'image')">
+              <span class="drop-icon plain"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'cloudUp', size: 28 }"></ng-container></span>
+              <strong>Drag and drop images here</strong>
+              <span><em>or click to browse</em></span>
+              <small>Supports JPG, PNG, GIF, WEBP <i class="sep"></i> Max size: 10 MB per file</small>
+            </div>
+            <div class="image-grid">
+              <figure class="thumb" *ngFor="let img of images; let i = index" [style.--j]="i" [class.selected]="selectedImageId === img.id" (click)="selectImage(img)">
+                <div class="thumb-media">
+                  <img [src]="img.url" [alt]="img.name" />
+                  <span class="primary-badge" *ngIf="primaryImage === img.id">Primary</span>
+                  <button type="button" class="thumb-remove" (click)="removeFile(img); $event.stopPropagation()" [attr.aria-label]="'remove ' + img.name">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 12 }"></ng-container>
+                  </button>
+                </div>
+                <figcaption>
+                  <span><strong>{{ img.name }}</strong><small>{{ fileSize(img.sizeKb) }}</small></span>
+                  <button type="button" class="icon-btn xs" (click)="toggleImageMenu(img, $event)" [attr.aria-expanded]="imageMenu === img.id" [attr.aria-label]="'actions for ' + img.name">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'dots', size: 16 }"></ng-container>
+                  </button>
+                </figcaption>
+                <ul class="thumb-menu" *ngIf="imageMenu === img.id" (click)="$event.stopPropagation()">
+                  <li><button type="button" (click)="openLightbox(img)">View</button></li>
+                  <li><button type="button" (click)="setPrimary(img)" [disabled]="primaryImage === img.id">Set as primary</button></li>
+                  <li><button type="button" (click)="downloadFile(img); imageMenu = null">Download</button></li>
+                  <li><button type="button" class="danger" (click)="removeFile(img)">Remove</button></li>
+                </ul>
+              </figure>
+              <button type="button" class="add-tile" (click)="imageInput.click()">
+                <span><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 18 }"></ng-container></span>
+                Add More Photos
+              </button>
+            </div>
+          </section>
+
+          <section class="sec" style="--i: 2">
+            <div class="sec-head sm">
+              <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 20 }"></ng-container></span>
+              <div><h3>Image Information</h3></div>
+            </div>
+            <div class="image-info" *ngIf="selectedImage as img; else noImage">
+              <button type="button" class="info-preview" (click)="openLightbox(img)" [attr.aria-label]="'view ' + img.name">
+                <img [src]="img.url" [alt]="img.name" />
+              </button>
+              <div class="col tight">
+                <label class="field">
+                  <span class="lbl">File Name</span>
+                  <input type="text" [ngModel]="img.name" (change)="onImageRename(img, $any($event.target).value)" />
+                </label>
+                <label class="field">
+                  <span class="lbl">Description</span>
+                  <textarea rows="3" [(ngModel)]="img.description" placeholder="Describe this image"></textarea>
+                </label>
+                <label class="field">
+                  <span class="lbl">Captured On</span>
+                  <input type="date" [(ngModel)]="img.capturedOn" />
+                </label>
+                <label class="field">
+                  <span class="lbl">Uploaded By</span>
+                  <input type="text" [value]="img.uploadedBy" readonly />
+                </label>
+                <div class="field">
+                  <span class="lbl">Tags <small>(Optional)</small></span>
+                  <div class="tag-box">
+                    <span class="tag sm" *ngFor="let t of img.tags" data-tone="blue">
+                      {{ t }}
+                      <button type="button" (click)="removeImageTag(img, t)" [attr.aria-label]="'remove ' + t">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 10 }"></ng-container>
+                      </button>
+                    </span>
+                    <input [hidden]="!imageTagOpen" #imgTag type="text" [(ngModel)]="imageTagInput" (keydown.enter)="addImageTag(img)" (keydown.escape)="imageTagOpen = false" (blur)="addImageTag(img)" placeholder="Tag" aria-label="new image tag" />
+                    <button type="button" class="tag-add" *ngIf="!imageTagOpen" (click)="openImageTag(imgTag)" aria-label="add image tag">
+                      <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 13 }"></ng-container>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <ng-template #noImage><p class="muted empty">Upload or select an image to see its details.</p></ng-template>
+          </section>
+        </div>
+
+        <section class="sec" style="--i: 3">
+          <div class="sec-head sm wrap">
+            <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'doc', size: 20 }"></ng-container></span>
+            <div><h3>Documents &amp; Files</h3><p>Upload manuals, datasheets, certificates or any other supporting documents.</p></div>
+            <button type="button" class="outline-btn sm" (click)="docInput.click()">
+              <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'upload', size: 14 }"></ng-container>
+              Upload Document
+            </button>
+          </div>
+          <input #docInput type="file" [accept]="docAccept" multiple hidden (change)="onFilesPicked(docInput, 'doc')" />
+          <div class="table-wrap" [class.over]="dragTarget === 'doc'" (dragover)="onDragOver($event, 'doc')" (dragleave)="dragTarget = null" (drop)="onDrop($event, 'doc')">
+            <table class="meta-table doc-table">
+              <thead>
+                <tr><th>#</th><th>File Name</th><th>Document Type</th><th>Description</th><th>Version</th><th>Uploaded On</th><th class="center">Actions</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let d of documents; let i = index" [style.--j]="i" [class.editing]="editingDoc === d.id">
+                  <td>{{ i + 1 }}</td>
+                  <td>
+                    <span class="doc-name">
+                      <span class="file-badge" [class.sheet]="isSheet(d.name)">{{ fileExt(d.name) }}</span>
+                      <span>{{ d.name }}<small>{{ fileSize(d.sizeKb) }}</small></span>
+                    </span>
+                  </td>
+                  <ng-container *ngIf="editingDoc === d.id; else docView">
+                    <td><app-dropdown class="dd-full" [options]="docTypes" [(ngModel)]="docDraft.docType"></app-dropdown></td>
+                    <td><input type="text" class="cell-input" [(ngModel)]="docDraft.description" (keydown)="onDocKey($event, d)" placeholder="Description" aria-label="document description" /></td>
+                    <td><input type="text" class="cell-input ver" [(ngModel)]="docDraft.version" (keydown)="onDocKey($event, d)" aria-label="document version" /></td>
+                  </ng-container>
+                  <ng-template #docView>
+                    <td>{{ d.docType }}</td>
+                    <td class="desc">{{ d.description || '-' }}</td>
+                    <td>{{ d.version }}</td>
+                  </ng-template>
+                  <td>{{ d.uploadedOn | date: 'dd/MM/yyyy' }}</td>
+                  <td class="center actions">
+                    <ng-container *ngIf="editingDoc === d.id; else docActions">
+                      <button type="button" class="icon-btn ok" (click)="saveDoc(d)" aria-label="save document">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check', size: 15 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn" (click)="editingDoc = null" aria-label="cancel edit">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 15 }"></ng-container>
+                      </button>
+                    </ng-container>
+                    <ng-template #docActions>
+                      <button type="button" class="icon-btn edit" (click)="viewDoc(d)" [attr.aria-label]="'view ' + d.name">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'eye', size: 15 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn edit" (click)="downloadFile(d)" [attr.aria-label]="'download ' + d.name">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'download', size: 15 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn edit" (click)="editDoc(d)" [attr.aria-label]="'edit ' + d.name">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'edit', size: 15 }"></ng-container>
+                      </button>
+                      <button type="button" class="icon-btn danger" (click)="removeFile(d)" [attr.aria-label]="'delete ' + d.name">
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'trash', size: 15 }"></ng-container>
+                      </button>
+                    </ng-template>
+                  </td>
+                </tr>
+                <tr *ngIf="!documents.length"><td colspan="7" class="muted empty">No documents yet. Upload or drop files here.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="lightbox" *ngIf="lightbox as lb" (click)="lightbox = null" role="dialog" aria-modal="true" [attr.aria-label]="lb.name">
+          <figure (click)="$event.stopPropagation()">
+            <img [src]="lb.url" [alt]="lb.name" />
+            <figcaption>{{ lb.name }}<span *ngIf="lb.description"> - {{ lb.description }}</span></figcaption>
+            <button type="button" class="icon-btn" (click)="lightbox = null" aria-label="close preview">
+              <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'close', size: 18 }"></ng-container>
+            </button>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Step 8: Review & confirm -->
+      <div class="step-body" *ngSwitchCase="8">
+        <section class="sec" style="--i: 0">
+          <div class="sec-head">
+            <span class="sec-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'clipboard', size: 22 }"></ng-container></span>
+            <div><h2>Review &amp; Confirm</h2><p>Please review all the details below before adding the device. You can go back to any section to make changes.</p></div>
+          </div>
+        </section>
+
+        <ng-template #reviewHead let-n let-title="title" let-ico="ico">
+          <div class="review-head">
+            <span class="review-icon"><ng-container *ngTemplateOutlet="icon; context: { $implicit: ico, size: 18 }"></ng-container></span>
+            <h3>{{ n }}. {{ title }}</h3>
+            <span class="attention" *ngIf="!stepValid(n)">Needs attention</span>
+            <button type="button" class="outline-btn xs" (click)="goToStep(n)" [attr.aria-label]="'edit ' + title">
+              <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'edit', size: 13 }"></ng-container>
+              Edit
+            </button>
+          </div>
+        </ng-template>
+
+        <div class="review-grid">
+          <section class="sec review" style="--i: 1" [class.invalid]="!stepValid(1)">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 1, title: 'Basic Information', ico: 'doc' }"></ng-container>
+            <dl class="spec-list review-list">
+              <dt>Device Name</dt><dd>{{ basic.name || '-' }}</dd>
+              <dt>Device Type</dt><dd>{{ basic.type || '-' }}</dd>
+              <dt>Model</dt><dd>{{ basic.manufacturer }} {{ basic.model }}</dd>
+              <dt>Manufacturer</dt><dd>{{ basic.manufacturer || '-' }}</dd>
+              <dt>Serial Number</dt><dd>{{ basic.serial || '-' }}</dd>
+              <dt>Status</dt><dd><i class="status-dot" [attr.data-status]="basic.status"></i> {{ statusLabel }}</dd>
+              <dt>Description</dt><dd>{{ basic.description || '-' }}</dd>
+            </dl>
+          </section>
+
+          <section class="sec review" style="--i: 2" [class.invalid]="!stepValid(2)">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 2, title: 'Location & Assignment', ico: 'pin' }"></ng-container>
+            <dl class="spec-list review-list">
+              <dt>Site</dt><dd>{{ location.site || '-' }}</dd>
+              <dt>Building</dt><dd>{{ location.building || '-' }}</dd>
+              <dt>Floor</dt><dd>{{ floorLabel || '-' }}</dd>
+              <dt>Space</dt><dd>{{ selectedRoom?.label || '-' }}</dd>
+              <dt>Map Location</dt>
+              <dd>
+                <button type="button" class="link-btn map-link" (click)="goToStep(2)" [title]="location.lat + ', ' + location.lng">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'pin', size: 14 }"></ng-container>
+                  View on Map
+                </button>
+              </dd>
+              <dt>Assigned To</dt><dd>{{ location.team || '-' }}</dd>
+              <dt>Cost Center</dt><dd>{{ meta.costCenter || '-' }}</dd>
+            </dl>
+          </section>
+
+          <section class="sec review" style="--i: 3" [class.invalid]="!stepValid(3)">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 3, title: 'Connectivity', ico: 'share' }"></ng-container>
+            <dl class="spec-list review-list">
+              <dt>Connection Type</dt><dd>{{ connectionLabel }}</dd>
+              <dt>Protocol</dt><dd>{{ connection.protocol }} ({{ connection.transport }})</dd>
+              <dt>Broker</dt><dd>{{ connection.broker }}:{{ connection.port }}</dd>
+              <dt>Client ID</dt><dd>{{ connection.clientId || '-' }}</dd>
+              <dt>Password</dt>
+              <dd class="secret">
+                <span>{{ showReviewSecret ? connection.password : '••••••••••••••••' }}</span>
+                <button type="button" class="icon-btn xs" (click)="showReviewSecret = !showReviewSecret" [attr.aria-label]="showReviewSecret ? 'hide password' : 'show password'">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: showReviewSecret ? 'eyeOff' : 'eye', size: 15 }"></ng-container>
+                </button>
+              </dd>
+              <dt>Connection Test</dt><dd [class.ok-text]="testState === 'ok'" [class.err-text]="testState === 'fail'">{{ testState === 'ok' ? 'Passed' : testState === 'fail' ? 'Failed' : 'Not tested' }}</dd>
+            </dl>
+          </section>
+
+          <section class="sec review" style="--i: 4" [class.invalid]="!stepValid(4)">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 4, title: 'Sensor Configuration', ico: 'gauge' }"></ng-container>
+            <dl class="spec-list review-list">
+              <dt>Measured Parameters</dt><dd>{{ parameterNames || '-' }}</dd>
+              <dt>Sampling Interval</dt><dd>{{ reading.sampling }}</dd>
+              <dt>Reporting Interval</dt><dd>{{ reading.reporting }}</dd>
+              <dt>Data Format</dt><dd>{{ reading.format }}</dd>
+              <dt>Units</dt><dd>{{ parameterUnits || '-' }}</dd>
+              <dt>Calibration Offset</dt><dd>{{ reading.offset | number: '1.1-2' }}</dd>
+            </dl>
+          </section>
+
+          <section class="sec review" style="--i: 5" [class.invalid]="!stepValid(5)">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 5, title: 'Tags & Metadata', ico: 'tag' }"></ng-container>
+            <dl class="spec-list review-list">
+              <dt>Asset Category</dt><dd>{{ meta.assetCategory || '-' }}</dd>
+              <dt>Function</dt><dd>{{ meta.function || '-' }}</dd>
+              <dt>Department</dt><dd>{{ meta.department || '-' }}</dd>
+              <dt>Tags</dt>
+              <dd class="chips"><span class="tag sm" *ngFor="let t of tags" [attr.data-tone]="t.tone">{{ t.label }}</span><span *ngIf="!tags.length">-</span></dd>
+              <dt>Custom Fields</dt>
+              <dd class="stack">
+                <span *ngFor="let f of filledFields | slice: 0 : 3">{{ f.field }}: {{ f.value || '-' }}</span>
+                <span class="muted" *ngIf="filledFields.length > 3">+{{ filledFields.length - 3 }} more</span>
+                <span *ngIf="!filledFields.length">-</span>
+              </dd>
+            </dl>
+          </section>
+
+          <section class="sec review" style="--i: 6" [class.invalid]="!stepValid(6)">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 6, title: 'Alarm & Notification', ico: 'bell' }"></ng-container>
+            <dl class="spec-list review-list">
+              <ng-container *ngFor="let t of enabledRules | slice: 0 : 3">
+                <dt>{{ t.parameter }} Threshold</dt><dd>{{ ruleReview(t) }}</dd>
+              </ng-container>
+              <ng-container *ngIf="enabledRules.length > 3">
+                <dt>Other Rules</dt><dd>+{{ enabledRules.length - 3 }} more</dd>
+              </ng-container>
+              <ng-container *ngIf="!enabledRules.length">
+                <dt>Thresholds</dt><dd>None enabled</dd>
+              </ng-container>
+              <dt>Notification Channels</dt><dd>{{ activeChannels.join(', ') || '-' }}</dd>
+              <dt>Recipients</dt><dd>{{ recipientNames || '-' }}</dd>
+              <dt>Escalation Policy</dt><dd>{{ escalationSummary }}</dd>
+            </dl>
+          </section>
+
+          <section class="sec review wide" style="--i: 7">
+            <ng-container *ngTemplateOutlet="reviewHead; context: { $implicit: 7, title: 'Images & Documents', ico: 'image' }"></ng-container>
+            <div class="review-files">
+              <div class="review-thumbs">
+                <button type="button" class="review-thumb" *ngFor="let img of images | slice: 0 : 4; let i = index" [style.--j]="i" (click)="goToStep(7); selectedImageId = img.id" [attr.aria-label]="img.name" [title]="img.name">
+                  <img [src]="img.url" [alt]="img.name" />
+                </button>
+                <button type="button" class="review-thumb more" (click)="goToStep(7)">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 16 }"></ng-container>
+                  {{ images.length }} photo{{ images.length === 1 ? '' : 's' }}
+                </button>
+              </div>
+              <ul class="review-docs">
+                <li *ngFor="let d of documents | slice: 0 : 3">
+                  <span class="file-badge" [class.sheet]="isSheet(d.name)">{{ fileExt(d.name) }}</span>
+                  {{ d.name }}
+                </li>
+                <li class="muted" *ngIf="documents.length > 3">+{{ documents.length - 3 }} more documents</li>
+                <li class="muted" *ngIf="!documents.length">No documents attached</li>
+              </ul>
+              <label class="confirm" [class.error]="submitted && !confirmed">
+                <input type="checkbox" class="check" [(ngModel)]="confirmed" />
+                I confirm that the above information is correct and I want to add this device to Environment360.
+              </label>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="wizard-foot">
+      <button type="button" class="outline-btn lg" (click)="close()">Cancel</button>
+      <div class="foot-actions">
+        <button type="button" class="outline-btn lg muted-btn" (click)="back()">Back</button>
+        <button type="button" class="primary-btn" (click)="next()" [disabled]="submitting">
+          <ng-container *ngIf="step < 8; else addLabel">
+            Next: {{ nextStep.title }}
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'arrow', size: 18 }"></ng-container>
+          </ng-container>
+          <ng-template #addLabel>
+            <span class="spinner light" *ngIf="submitting"></span>
+            {{ submitting ? 'Adding Device…' : 'Add Device' }}
+            <ng-container *ngIf="!submitting"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check', size: 18 }"></ng-container></ng-container>
+          </ng-template>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <div class="toast" *ngIf="toast" role="status">
+    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'check', size: 16 }"></ng-container>
+    {{ toast }}
+  </div>
+</div>

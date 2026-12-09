@@ -25,7 +25,7 @@
 }
 
 .crumb-label {
-  color: #7030a0;
+  color: #4c1d95;
   text-decoration: none;
   font-weight: 500;
 }
@@ -36,7 +36,7 @@
 }
 
 .crumb-chevron-down {
-  color: #7030a0;
+  color: #4c1d95;
   transition: transform 0.15s ease;
 }
 
@@ -67,7 +67,7 @@
   display: block;
   padding: 10px 12px;
   border-radius: 10px;
-  color: #7030a0;
+  color: #4c1d95;
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
@@ -79,6 +79,6 @@
 
 .crumb-dropdown-item.active {
   background: #ede4fd;
-  color: #6d28d9;
+  color: #4c1d95;
   font-weight: 600;
 }

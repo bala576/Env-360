@@ -23,6 +23,7 @@ export class Login {
   isLoading = false;
   showPassword = false;
   rememberMe = false;
+  showOtherOptions = true;
   popupVisible = false;
   popupTitle = '';
   popupMessage = '';
@@ -45,6 +46,14 @@ export class Login {
     this.router.navigate([provider === 'Google' ? '/google-signin' : '/microsoft-signin']);
   }
 
+
+  altLogin(method: string) {
+    if (method === 'Email OTP') {
+      this.router.navigate(['/otp'], { state: { email: this.credentials.email } });
+      return;
+    }
+    this.showPopup(`${method} sign-in is not configured yet. Please contact your administrator.`, method, '');
+  }
 
   login() {
     if (this.isLoading) return;

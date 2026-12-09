@@ -57,7 +57,7 @@
       <p>Manage and monitor all devices, sensors and gateways across your Environment360 deployment.</p>
     </div>
     <div class="add-split">
-      <button type="button" class="add-main">
+      <button type="button" class="add-main" routerLink="/devices/add">
         <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'plus', size: 16 }"></ng-container>
         Add Device
       </button>
@@ -65,7 +65,7 @@
         <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'chevron', size: 15 }"></ng-container>
       </button>
       <div class="menu" *ngIf="addMenuOpen">
-        <button type="button" (click)="addMenuOpen = false">Add Sensor</button>
+        <button type="button" routerLink="/devices/add" (click)="addMenuOpen = false">Add Sensor</button>
         <button type="button" (click)="addMenuOpen = false">Add Gateway</button>
         <button type="button" routerLink="/devices/bulk-upload" (click)="addMenuOpen = false">Bulk Import (CSV)</button>
       </div>
